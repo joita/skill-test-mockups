@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard de ventas - NovaWorks</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #172033;
+      --muted: #69758a;
+      --line: #e7ebf2;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --green: #15966b;
+      --green-soft: #eaf7f1;
+      --amber: #d99012;
+      --amber-soft: #fff6df;
+      --red: #d84a4a;
+      --shadow: 0 10px 30px rgba(33, 43, 64, 0.05);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .app { min-height: 100vh; }
+    header {
+      height: 76px;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: grid; place-items: center;
+      color: white; font-weight: 800;
+      background: linear-gradient(135deg, #6366f1, #3730a3);
+      box-shadow: 0 8px 18px rgba(79, 70, 229, .22);
+    }
+    .brand-name { font-weight: 750; letter-spacing: -.2px; }
+    .brand-name span { color: var(--muted); font-weight: 500; }
+    main { max-width: 1480px; margin: 0 auto; padding: 28px 32px 40px; }
+    .page-head {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      margin-bottom: 22px; gap: 20px;
+    }
+    h1 { margin: 0 0 5px; font-size: 26px; letter-spacing: -.7px; }
+    .subtitle { color: var(--muted); font-size: 13px; }
+    .filters { display: flex; gap: 10px; }
+    select, input {
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: white;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    select { padding: 0 34px 0 12px; cursor: pointer; }
+    select:focus, input:focus { border-color: #a9a9f7; box-shadow: 0 0 0 3px var(--primary-soft); }
+    .grid { display: grid; gap: 16px; }
+    .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .main-row { grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); }
+    .split-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+    .kpi { min-height: 128px; padding: 18px 20px; }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; }
+    .kpi-label { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .kpi-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      display: grid; place-items: center;
+      background: var(--primary-soft); color: var(--primary);
+      font-size: 15px;
+    }
+    .kpi-value { margin-top: 12px; font-size: 27px; font-weight: 780; letter-spacing: -.8px; }
+    .kpi-change { margin-top: 7px; font-size: 12px; color: var(--muted); }
+    .positive { color: var(--green); font-weight: 750; }
+    .negative { color: var(--red); font-weight: 750; }
+    .card-head {
+      height: 64px; padding: 0 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    .card-title { font-size: 14px; font-weight: 750; }
+    .legend { display: flex; gap: 14px; color: var(--muted); font-size: 11px; }
+    .legend span { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .chart-body { height: 280px; padding: 18px 20px 14px; position: relative; }
+    .forecast-chart {
+      position: relative; height: 224px;
+      display: flex; align-items: flex-end;
+      border-bottom: 1px solid var(--line);
+      background: repeating-linear-gradient(to bottom, transparent 0, transparent 55px, #edf0f5 56px);
+    }
+    .bar-group {
+      height: 100%; flex: 1; display: flex; align-items: flex-end; justify-content: center;
+      gap: 5px; position: relative;
+    }
+    .bar {
+      width: 22%; max-width: 28px; min-width: 12px;
+      border-radius: 5px 5px 0 0; cursor: pointer;
+      transition: filter .15s, transform .15s;
+    }
+    .bar:hover { filter: brightness(.92); transform: scaleX(1.08); }
+    .bar.real { background: var(--primary); }
+    .bar.forecast { background: #b9bef9; border: 1px dashed #8689dc; }
+    .month {
+      position: absolute; bottom: -24px; left: 50%; transform: translateX(-50%);
+      color: var(--muted); font-size: 10px; white-space: nowrap;
+    }
+    .axis-label {
+      position: absolute; left: 1px; transform: translateY(-50%);
+      color: #98a1b1; font-size: 9px;
+    }
+    .tooltip {
+      position: fixed; z-index: 20; pointer-events: none;
+      opacity: 0; transform: translate(-50%, -8px);
+      background: #172033; color: white;
+      border-radius: 7px; padding: 8px 10px;
+      font-size: 11px; line-height: 1.45;
+      box-shadow: 0 8px 20px rgba(23, 32, 51, .18);
+      transition: opacity .12s;
+    }
+    .tooltip.show { opacity: 1; }
+    .pipeline { padding: 16px 20px 18px; }
+    .stage { margin-bottom: 12px; }
+    .stage-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 11px; }
+    .stage-name { color: var(--text); font-weight: 650; }
+    .stage-meta { color: var(--muted); }
+    .stage-track { height: 9px; background: #edf0f5; border-radius: 8px; overflow: hidden; }
+    .stage-fill { height: 100%; border-radius: 8px; background: var(--primary); transition: width .25s; }
+    .donut-wrap { display: flex; align-items: center; justify-content: center; height: 220px; gap: 28px; }
+    .donut {
+      width: 170px; height: 170px; border-radius: 50%;
+      background: conic-gradient(#4f46e5 0 36%, #818cf8 36% 66%, #f0b44b 66% 86%, #34a853 86% 100%);
+      position: relative;
+    }
+    .donut::after {
+      content: ""; position: absolute; inset: 38px; border-radius: 50%;
+      background: white;
+    }
+    .donut-center { position: absolute; z-index: 2; inset: 0; display: grid; place-content: center; text-align: center; }
+    .donut-center strong { font-size: 20px; }
+    .donut-center span { color: var(--muted); font-size: 10px; }
+    .donut-key { display: grid; gap: 10px; font-size: 11px; }
+    .donut-key div { display: flex; align-items: center; gap: 8px; }
+    .donut-key b { margin-left: auto; padding-left: 14px; }
+    .capacity { height: 220px; padding: 20px 24px; }
+    .capacity-score { display: flex; align-items: flex-end; justify-content: space-between; margin: 18px 0 12px; }
+    .capacity-score strong { font-size: 38px; letter-spacing: -1.5px; }
+    .capacity-score span { color: var(--muted); font-size: 11px; margin-bottom: 7px; }
+    .capacity-track { height: 14px; border-radius: 10px; background: #edf0f5; overflow: hidden; }
+    .capacity-fill { height: 100%; width: 78%; border-radius: 10px; background: linear-gradient(90deg, #4f46e5, #818cf8); }
+    .capacity-status {
+      margin-top: 18px; padding: 12px 14px; border-radius: 9px;
+      background: var(--amber-soft); color: #8b5b09; font-size: 12px;
+      display: flex; justify-content: space-between;
+    }
+    .capacity-status strong { color: #7a4e08; }
+    .table-card { grid-column: 1 / -1; }
+    .table-actions { display: flex; align-items: center; gap: 8px; }
+    .search { width: 220px; padding: 0 12px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 14px 20px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .35px; cursor: pointer; user-select: none; }
+    th:hover { color: var(--primary); }
+    tbody tr { transition: background .12s; }
+    tbody tr:hover { background: #fafbfe; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .client { display: flex; align-items: center; gap: 9px; font-weight: 700; }
+    .avatar {
+      width: 28px; height: 28px; border-radius: 7px;
+      display: grid; place-items: center;
+      background: #eff1fb; color: #5c64a5; font-size: 10px;
+    }
+    .badge { display: inline-flex; padding: 5px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+    .badge.discovery { background: #edf2ff; color: #4f64b3; }
+    .badge.proposal { background: var(--amber-soft); color: #9a670b; }
+    .badge.negotiation { background: #f1edff; color: #7152b8; }
+    .badge.won { background: var(--green-soft); color: var(--green); }
+    .probability { display: flex; align-items: center; gap: 8px; }
+    .prob-track { width: 54px; height: 5px; background: #edf0f5; border-radius: 5px; overflow: hidden; }
+    .prob-fill { height: 100%; border-radius: 5px; background: var(--primary); }
+    .empty { display: none; padding: 34px; text-align: center; color: var(--muted); }
+    .empty strong { display: block; color: var(--text); margin-bottom: 5px; }
+    @media (max-width: 980px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .main-row, .split-row { grid-template-columns: 1fr; }
+      .page-head { align-items: flex-start; flex-direction: column; }
+    }
+    @media (max-width: 640px) {
+      header { height: 64px; padding: 0 16px; }
+      .brand-name span { display: none; }
+      main { padding: 20px 12px 32px; }
+      h1 { font-size: 22px; }
+      .filters { width: 100%; flex-direction: column; }
+      select { width: 100%; }
+      .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .kpi { min-height: 116px; padding: 14px; }
+      .kpi-value { font-size: 21px; }
+      .chart-body { padding-left: 10px; padding-right: 10px; }
+      .donut-wrap { gap: 14px; }
+      .donut { width: 145px; height: 145px; }
+      .donut::after { inset: 33px; }
+      .card-head { padding: 0 14px; }
+      .table-actions { width: 100%; }
+      .search { width: 100%; }
+      .table-card .card-head { height: auto; min-height: 64px; align-items: center; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">NW</div>
+        <div class="brand-name">NovaWorks <span>/ Inteligencia comercial</span></div>
+      </div>
+    </header>
+
+    <main>
+      <div class="page-head">
+        <div>
+          <h1>Dashboard de ventas</h1>
+          <div class="subtitle">Resumen comercial y capacidad operativa</div>
+        </div>
+        <div class="filters">
+          <select id="dateFilter" aria-label="Rango de fechas">
+            <option>Este mes</option>
+            <option>Último trimestre</option>
+            <option>Este año</option>
+          </select>
+          <select id="serviceFilter" aria-label="Línea de servicio">
+            <option value="Todos">Todos los servicios</option>
+            <option value="Desarrollo a Medida">Desarrollo a Medida</option>
+            <option value="Staff Augmentation">Staff Augmentation</option>
+            <option value="Mantenimiento">Mantenimiento</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid kpis">
+        <article class="card kpi" data-metric>
+          <div class="kpi-top"><div class="kpi-label">Ingresos recurrentes mensuales</div><div class="kpi-icon">↗</div></div>
+          <div class="kpi-value">$184.500</div>
+          <div class="kpi-change"><span class="positive">+8.4%</span> vs. periodo anterior</div>
+        </article>
+        <article class="card kpi" data-metric>
+          <div class="kpi-top"><div class="kpi-label">Pipeline activo</div><div class="kpi-icon">◎</div></div>
+          <div class="kpi-value">$1.28M</div>
+          <div class="kpi-change"><span class="positive">+12.1%</span> vs. periodo anterior</div>
+        </article>
+        <article class="card kpi" data-metric>
+          <div class="kpi-top"><div class="kpi-label">Tasa de conversión</div><div class="kpi-icon">⌁</div></div>
+          <div class="kpi-value">32.8%</div>
+          <div class="kpi-change"><span class="negative">-2.3%</span> vs. periodo anterior</div>
+        </article>
+        <article class="card kpi" data-metric>
+          <div class="kpi-top"><div class="kpi-label">Ticket promedio por proyecto</div><div class="kpi-icon">◇</div></div>
+          <div class="kpi-value">$96.240</div>
+          <div class="kpi-change"><span class="positive">+5.7%</span> vs. periodo anterior</div>
+        </article>
+      </div>
+
+      <div class="grid main-row" style="margin-top:16px">
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title">Ingresos reales vs. proyección</div>
+            <div class="legend"><span><i class="dot" style="background:#4f46e5"></i>Real</span><span><i class="dot" style="background:#b9bef9"></i>Forecast</span></div>
+          </div>
+          <div class="chart-body">
+            <div class="forecast-chart" id="forecastChart">
+              <div class="bar-group" data-tooltip="Jul 2025: $210K real"><div class="bar real" style="height:48%"></div><span class="month">Jul</span></div>
+              <div class="bar-group" data-tooltip="Ago 2025: $228K real"><div class="bar real" style="height:53%"></div><span class="month">Ago</span></div>
+              <div class="bar-group" data-tooltip="Sep 2025: $246K real"><div class="bar real" style="height:59%"></div><span class="month">Sep</span></div>
+              <div class="bar-group" data-tooltip="Oct 2025: $262K real"><div class="bar real" style="height:64%"></div><span class="month">Oct</span></div>
+              <div class="bar-group" data-tooltip="Nov 2025: $278K real"><div class="bar real" style="height:69%"></div><span class="month">Nov</span></div>
+              <div class="bar-group" data-tooltip="Dic 2025: $296K real"><div class="bar real" style="height:76%"></div><span class="month">Dic</span></div>
+              <div class="bar-group" data-tooltip="Ene 2026: $315K forecast"><div class="bar forecast" style="height:82%"></div><span class="month">Ene</span></div>
+              <div class="bar-group" data-tooltip="Feb 2026: $326K forecast"><div class="bar forecast" style="height:86%"></div><span class="month">Feb</span></div>
+              <div class="bar-group" data-tooltip="Mar 2026: $348K forecast"><div class="bar forecast" style="height:92%"></div><span class="month">Mar</span></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title">Estado del pipeline</div>
+            <div class="legend"><span><i class="dot" style="background:#15966b"></i>$1.28M total</span></div>
+          </div>
+          <div class="pipeline">
+            <div class="stage" data-tooltip="18 oportunidades · $428K">
+              <div class="stage-row"><span class="stage-name">Lead</span><span class="stage-meta">18 · $428K</span></div>
+              <div class="stage-track"><div class="stage-fill" style="width:100%;background:#6366f1"></div></div>
+            </div>
+            <div class="stage" data-tooltip="14 oportunidades · $364K">
+              <div class="stage-row"><span class="stage-name">Discovery</span><span class="stage-meta">14 · $364K</span></div>
+              <div class="stage-track"><div class="stage-fill" style="width:85%;background:#7779d9"></div></div>
+            </div>
+            <div class="stage" data-tooltip="9 oportunidades · $286K">
+              <div class="stage-row"><span class="stage-name">Propuesta enviada</span><span class="stage-meta">9 · $286K</span></div>
+              <div class="stage-track"><div class="stage-fill" style="width:67%;background:#9a82dd"></div></div>
+            </div>
+            <div class="stage" data-tooltip="6 oportunidades · $154K">
+              <div class="stage-row"><span class="stage-name">Negociación</span><span class="stage-meta">6 · $154K</span></div>
+              <div class="stage-track"><div class="stage-fill" style="width:48%;background:#d6a45d"></div></div>
+            </div>
+            <div class="stage" data-tooltip="4 oportunidades · $96K">
+              <div class="stage-row"><span class="stage-name">Cerrado ganado</span><span class="stage-meta">4 · $96K</span></div>
+              <div class="stage-track"><div class="stage-fill" style="width:32%;background:#15966b"></div></div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="grid split-row" style="margin-top:16px">
+        <article class="card">
+          <div class="card-head"><div class="card-title">Ingresos por tipo de servicio</div></div>
+          <div class="donut-wrap">
+            <div class="donut" data-tooltip="Ingresos totales: $184.5K">
+              <div class="donut-center"><strong>$184.5K</strong><span>Ingresos totales</span></div>
+            </div>
+            <div class="donut-key">
+              <div><i class="dot" style="background:#4f46e5"></i>Llave en mano <b>36%</b></div>
+              <div><i class="dot" style="background:#818cf8"></i>Staff Augmentation <b>30%</b></div>
+              <div><i class="dot" style="background:#f0b44b"></i>Bolsas de horas <b>20%</b></div>
+              <div><i class="dot" style="background:#34a853"></i>Soporte <b>14%</b></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head"><div class="card-title">Capacidad operativa</div></div>
+          <div class="capacity">
+            <div class="capacity-score"><strong>78%</strong><span>620 / 800 h disponibles vendidas</span></div>
+            <div class="capacity-track" data-tooltip="180 horas aún disponibles este mes"><div class="capacity-fill"></div></div>
+            <div class="capacity-status"><span>Alerta de capacidad</span><strong>180 h disponibles</strong></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="grid" style="margin-top:16px">
+        <article class="card table-card">
+          <div class="card-head">
+            <div class="card-title">Oportunidades activas</div>
+            <div class="table-actions"><input class="search" id="search" type="search" placeholder="Buscar cliente o servicio…"></div>
+          </div>
+          <div class="table-wrap">
+            <table id="opportunities">
+              <thead>
+                <tr>
+                  <th data-sort="client">Cliente</th>
+                  <th data-sort="service">Tipo de servicio</th>
+                  <th data-sort="stage">Etapa</th>
+                  <th data-sort="value">Valor estimado</th>
+                  <th data-sort="probability">Probabilidad</th>
+                  <th data-sort="date">Fecha estimada</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody">
+                <tr data-client="MercadoAtlas" data-service="Desarrollo a Medida" data-stage="Negociación" data-value="128000" data-probability="72" data-date="20260122">
+                  <td><div class="client"><span class="avatar">MA</span>MercadoAtlas</div></td><td>Desarrollo a Medida</td><td><span class="badge negotiation">Negociación</span></td><td>$128.000</td><td><div class="probability"><div class="prob-track"><div class="prob-fill" style="width:72%"></div></div>72%</div></td><td>22 Ene 2026</td>
+                </tr>
+                <tr data-client="Fintech Norte" data-service="Staff Augmentation" data-stage="Propuesta Enviada" data-value="96000" data-probability="58" data-date="20260208">
+                  <td><div class="client"><span class="avatar">FN</span>Fintech Norte</div></td><td>Staff Augmentation</td><td><span class="badge proposal">Propuesta enviada</span></td><td>$96.000</td><td><div class="probability"><div class="prob-track"><div class="prob-fill" style="width:58%"></div></div>58%</div></td><td>08 Feb 2026</td>
+                </tr>
+                <tr data-client="HealthCore" data-service="Desarrollo a Medida" data-stage="Discovery" data-value="154000" data-probability="45" data-date="20260303">
+                  <td><div class="client"><span class="avatar">HC</span>HealthCore</div></td><td>Desarrollo a Medida</td><td><span class="badge discovery">Discovery</span></td><td>$154.000</td><td><div class="probability"><div class="prob-track"><div class="prob-fill" style="width:45%"></div></div>45%</div></td><td>03 Mar 2026</td>
+                </tr>
+                <tr data-client="Logix Latam" data-service="Mantenimiento" data-stage="Cerrado Ganado" data-value="72000" data-probability="100" data-date="20260112">
+                  <td><div class="client"><span class="avatar">LL</span>Logix Latam</div></td><td>Mantenimiento</td><td><span class="badge won">Cerrado ganado</span></td><td>$72.000</td><td><div class="probability"><div class="prob-track"><div class="prob-fill" style="width:100%;background:#15966b"></div></div>100%</div></td><td>12 Ene 2026</td>
+                </tr>
+                <tr data-client="CloudBridge" data-service="Staff Augmentation" data-stage="Negociación" data-value="118000" data-probability="68" data-date="20260218">
+                  <td><div class="client"><span class="avatar">CB</span>CloudBridge</div></td><td>Staff Augmentation</td><td><span class="badge negotiation">Negociación</span></td><td>$118.000</td><td><div class="probability"><div class="prob-track"><div class="prob-fill" style="width:68%"></div></div>68%</div></td><td>18 Feb 2026</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="empty" id="empty"><strong>No hay oportunidades</strong>Prueba otro término de búsqueda.</div>
+          </div>
+        </article>
+      </div>
+    </main>
+  </div>
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    const tooltip = document.getElementById('tooltip');
+    document.querySelectorAll('[data-tooltip]').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        tooltip.textContent = el.dataset.tooltip;
+        tooltip.classList.add('show');
+      });
+      el.addEventListener('mousemove', e => {
+        tooltip.style.left = e.clientX + 'px';
+        tooltip.style.top = (e.clientY - 14) + 'px';
+      });
+      el.addEventListener('mouseleave', () => tooltip.classList.remove('show'));
+    });
+
+    const search = document.getElementById('search');
+    const tableBody = document.getElementById('tableBody');
+    const empty = document.getElementById('empty');
+    const serviceFilter = document.getElementById('serviceFilter');
+    function filterTable() {
+      const term = search.value.trim().toLowerCase();
+      const service = serviceFilter.value;
+      let visible = 0;
+      [...tableBody.rows].forEach(row => {
+        const matchesText = row.textContent.toLowerCase().includes(term);
+        const matchesService = service === 'Todos' || row.dataset.service === service;
+        row.hidden = !(matchesText && matchesService);
+        if (!row.hidden) visible++;
+      });
+      empty.style.display = visible ? 'none' : 'block';
+    }
+    search.addEventListener('input', filterTable);
+    serviceFilter.addEventListener('change', filterTable);
+
+    let sortDirection = {};
+    document.querySelectorAll('th[data-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        sortDirection[key] = sortDirection[key] === 'asc' ? 'desc' : 'asc';
+        const direction = sortDirection[key] === 'asc' ? 1 : -1;
+        const rows = [...tableBody.rows];
+        rows.sort((a, b) => {
+          const av = a.dataset[key] || '';
+          const bv = b.dataset[key] || '';
+          const an = Number(av);
+          const bn = Number(bv);
+          if (!Number.isNaN(an) && !Number.isNaN(bn) && av !== '' && bv !== '') return (an - bn) * direction;
+          return av.localeCompare(bv, 'es') * direction;
+        });
+        rows.forEach(row => tableBody.appendChild(row));
+        filterTable();
+      });
+    });
+
+    document.getElementById('dateFilter').addEventListener('change', e => {
+      document.querySelector('.subtitle').textContent =
+        'Resumen comercial y capacidad operativa · ' + e.target.value;
+    });
+  </script>
+</body>
+</html>
